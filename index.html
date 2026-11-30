@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Apnée à sec</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Entraînement à l'apnée hors de l'eau : statique, tables CO₂ et O₂, respiration guidée, programme et suivi.">
+<meta name="theme-color" content="#04202e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apnée">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="config.js"></script>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calme et concentré
+   IDEA un ordinateur de plongée posé sur l'eau profonde : un anneau qui respire, chronomètre et table de séance
+   PICTURE le grand anneau de souffle : il gonfle à l'inspiration, se remplit pendant l'apnée, bulles qui montent
+   COLOUR fond abysse #04202e, encre écume #e8f6f4, lagon #5ee6d0 (respirer), sable chaud #ffc46b (apnée), corail #ff6f61 (alerte, contractions)
+   TYPE Sora (chiffres, titres) + Inter
+   LAYOUT barre d'onglets en bas comme une app ; séance : anneau à gauche, réglages à droite ; téléphone : tout empilé */
+:root{color-scheme:dark;--bg:#04202e;--bg2:#073246;--line:#164a60;--ink:#e8f6f4;--mute:#9cc3c9;--lag:#5ee6d0;--sand:#ffc46b;--cor:#ff6f61;--nav:calc(68px + env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);margin:0}
+body{color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(120% 60% at 30% 0%,#0b4a63 0%,var(--bg) 60%) no-repeat,var(--bg);min-height:100svh;padding-bottom:var(--nav);-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.band{padding-top:max(clamp(20px,3vw,36px),calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 32px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 Sora,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:600 22px/1.2 Sora,sans-serif;margin:0 0 6px}
+h3{font:600 17px/1.3 Sora,sans-serif;margin:0 0 8px}
+.sub{color:var(--mute);margin:6px 0 0}
+.chips{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:5px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips button{flex:none;font:600 15px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.chips button:hover{color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--lag);color:#03222c}
+.chips button:disabled{opacity:.4;cursor:not-allowed}
+.train{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:24px;align-items:start}
+.stage{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ring{width:100%;max-width:460px;aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;display:block}
+.ring .txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:18%}
+.phase{font:600 18px/1.2 Sora,sans-serif;color:var(--lag)}
+.time{font:300 clamp(60px,13vw,104px)/1 Sora,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.meta{color:var(--mute);font-size:15px;margin-top:6px;min-height:1.5em}
+.hold .phase{color:var(--sand)}
+.over .phase{color:var(--cor)}
+.hint{max-width:440px;text-align:center;color:var(--mute);min-height:3.2em;margin:0}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:460px}
+.btn{font:600 16px Inter,sans-serif;border-radius:999px;padding:12px 24px;min-height:50px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{border-color:var(--mute)}
+.btn:active{transform:translateY(1px)}
+.btn.main{background:var(--lag);border-color:var(--lag);color:#03222c}
+.stage .btn.main{min-width:200px}
+.hold .btn.main{background:var(--sand);border-color:var(--sand)}
+.btn.contr{border-color:var(--cor);color:var(--cor)}
+.btn.sm{min-height:40px;padding:8px 16px;font-size:14px}
+.btn.warn{border-color:var(--cor);color:var(--cor)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.panel{background:color-mix(in srgb,var(--bg2) 80%,transparent);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.5vw,28px)}
+.panel p{color:var(--mute);margin:0 0 16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:14px;margin-bottom:18px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+input,select,textarea{font:500 16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+textarea{min-height:80px;resize:vertical}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--lag)}
+.seg{display:flex;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1 1 0;font:600 14px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:8px;min-height:38px;cursor:pointer;padding:4px 6px}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--lag)}
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rows li{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rows li b{font:600 14px Sora,sans-serif;color:var(--mute)}
+.rows .r{color:var(--lag)}
+.rows .h{color:var(--sand);font-weight:600}
+.rows li.now{background:color-mix(in srgb,var(--lag) 14%,transparent);border-radius:8px}
+.rows li.done{opacity:.45}
+.rows li.head{color:var(--mute);font-size:13px;padding-block:6px}
+.rows.ed li{grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr) 40px}
+.rows.ed input{min-height:40px;padding:6px 10px;text-align:center}
+.x{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--mute);font:600 18px Inter;cursor:pointer}
+.x:hover{border-color:var(--cor);color:var(--cor)}
+.pat{display:grid;gap:8px;margin-bottom:18px}
+.pat button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.pat button[aria-pressed=true]{border-color:var(--lag);background:color-mix(in srgb,var(--lag) 12%,var(--bg))}
+.pat strong{font-weight:600}
+.pat code{font:600 15px Sora,sans-serif;color:var(--lag)}
+.pat span{grid-column:1/-1;color:var(--mute);font-size:14px}
+.banner{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--sand) 14%,transparent);border:1px solid color-mix(in srgb,var(--sand) 45%,transparent);margin-bottom:16px;font-size:15px}
+.safe{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--cor) 12%,transparent);border:1px solid color-mix(in srgb,var(--cor) 45%,transparent);font-size:14px}
+.safe svg{flex:none;margin-top:2px}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:14px;margin:22px 0}
+.stat{border-left:2px solid var(--lag);padding:4px 0 4px 14px}
+.stat b{display:block;font:600 30px/1.15 Sora,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.fig{position:relative;height:280px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,sans-serif;fill:var(--mute)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.list .v{font:600 22px Sora,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.list .d{color:var(--mute);font-size:14px}
+.list .n{grid-column:1/-1;font-size:14px;color:var(--ink);font-style:italic;overflow-wrap:anywhere}
+.list .a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--mute);font-size:13px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--lag)}
+.link{background:none;border:0;color:var(--mute);font:500 13px Inter;cursor:pointer;padding:6px 0;text-decoration:underline}
+.link.del{color:var(--cor)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.week{border:1px solid var(--line);border-radius:16px;padding:14px;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
+.week h3{display:flex;justify-content:space-between;gap:8px}
+.week h3 span{color:var(--mute);font:500 13px Inter}
+.ses{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;cursor:pointer}
+.ses .c{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#03222c}
+.ses.ok .c{background:var(--lag);border-color:var(--lag)}
+.ses.nx{background:color-mix(in srgb,var(--sand) 12%,transparent);border-radius:10px}
+.ses.nx .c{border-color:var(--sand)}
+.ses small{color:var(--mute);font-size:13px;display:block}
+.ses .p{color:var(--sand);font:600 14px Sora;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center;margin:22px 0;padding:clamp(18px,2.5vw,28px);border-radius:20px;background:linear-gradient(120deg,#0b4a63,#073246);border:1px solid var(--line)}
+.hero b{font:600 clamp(24px,4vw,34px)/1.1 Sora,sans-serif;display:block}
+.prog{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--lag),var(--sand))}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:16px}
+.set .panel h2{margin-bottom:14px}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
+.tg small{grid-column:1;color:var(--mute);font-size:13px}
+.tg input{appearance:none;-webkit-appearance:none;width:52px;height:30px;min-height:30px;border-radius:15px;background:var(--line);border:0;padding:0;position:relative;cursor:pointer;grid-row:1/span 2;grid-column:2;transition:background .2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.tg input:checked{background:var(--lag)}
+.tg input:checked::after{transform:translateX(22px)}
+.row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.bar div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px}
+nav.bar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;min-height:56px;color:var(--mute);text-decoration:none;font:600 12px Inter,sans-serif;border-radius:12px}
+nav.bar a[aria-current=page]{color:var(--lag)}
+nav.bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(1,12,18,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+.sheet .card{width:100%;max-width:520px;max-height:calc(100svh - 32px);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:24px}
+.big{font:300 64px/1 Sora,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0 4px}
+.rec{color:var(--sand);font-weight:600}
+.feel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.feel button{flex:1 1 auto;font:600 14px Inter;color:var(--mute);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:42px;padding:6px 10px;cursor:pointer}
+.feel button[aria-pressed=true]{border-color:var(--lag);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 14px);transform:translateX(-50%);z-index:40;background:var(--ink);color:#03222c;font-weight:600;padding:10px 18px;border-radius:999px;font-size:15px;max-width:calc(100vw - 32px);text-align:center}
+.bub{opacity:0}
+.hold .bub{opacity:.7;animation:rise 6s linear infinite}
+@keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.7}to{transform:translateY(-230px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hold .bub{animation:none;opacity:0}}
+@media(max-width:860px){.train,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage .btn.main{min-width:0;flex:1 1 100%}.ring{max-width:330px}.hero{grid-template-columns:minmax(0,1fr)}.big{font-size:52px}}
+</style>
+</head>
+<body>
+
+<!-- ============ SÉANCE ============ -->
+<section class="band" id="v-seance"><div class="wrap">
+<header>
+  <div><h1>Apnée à sec</h1><p class="sub">Assis ou allongé, au calme. Jamais dans l'eau seul.</p></div>
+  <div class="chips" id="modes" role="group" aria-label="Type de séance">
+    <button data-m="static">Statique</button><button data-m="co2">Table CO₂</button><button data-m="o2">Table O₂</button><button data-m="custom">Perso</button><button data-m="breath">Respiration</button>
+  </div>
+</header>
+<div class="train">
+  <section class="stage" id="stage">
+    <div class="ring">
+      <svg viewBox="0 0 340 340" aria-hidden="true">
+        <defs><radialGradient id="g" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#0d5a73"/><stop offset="1" stop-color="#062a3a"/></radialGradient></defs>
+        <circle cx="170" cy="170" r="158" fill="url(#g)"/>
+        <g id="ticks"></g>
+        <circle id="blob" cx="170" cy="170" r="90" fill="#5ee6d0" opacity=".12"/>
+        <g id="bubs"></g>
+        <circle cx="170" cy="170" r="146" fill="none" stroke="#164a60" stroke-width="10"/>
+        <circle id="arc" cx="170" cy="170" r="146" fill="none" stroke="#5ee6d0" stroke-width="10" stroke-linecap="round" transform="rotate(-90 170 170)" stroke-dasharray="917.35" stroke-dashoffset="917.35"/>
+        <line id="pbm" x1="170" y1="14" x2="170" y2="36" stroke="#ff6f61" stroke-width="3" stroke-linecap="round" opacity="0"/>
+      </svg>
+      <div class="txt" aria-live="polite"><div class="phase" id="phase">Prêt</div><div class="time" id="time">0:00</div><div class="meta" id="meta"></div></div>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="ctrls">
+      <button class="btn main" id="bMain">Démarrer</button>
+      <button class="btn contr" id="bContr" hidden>Contraction</button>
+      <button class="btn" id="bStop" hidden>Arrêter</button>
+    </div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+</div>
+</div></section>
+
+<!-- ============ PROGRAMME ============ -->
+<section class="band" id="v-programme" hidden><div class="wrap">
+<header><div><h1>Programme</h1><p class="sub">Six semaines pour allonger votre apnée statique, tables CO₂ et O₂ en alternance.</p></div></header>
+<div id="progBody"></div>
+</div></section>
+
+<!-- ============ PROGRÈS ============ -->
+<section class="band" id="v-progres" hidden><div class="wrap">
+<header><div><h1>Progrès</h1><p class="sub">Vos séances, vos records et vos ressentis.</p></div>
+<div class="row2"><button class="btn sm" id="bExport">Exporter</button><label class="btn sm" style="flex-direction:row;color:var(--ink)">Importer<input type="file" id="fImport" accept="application/json,.json" hidden></label></div></header>
+<div id="statBody"></div>
+</div></section>
+
+<!-- ============ RÉGLAGES ============ -->
+<section class="band" id="v-reglages" hidden><div class="wrap">
+<header><div><h1>Réglages</h1><p class="sub">Compte, sons, séance et installation.</p></div></header>
+<div class="set" id="setBody" style="margin-top:22px"></div>
+</div></section>
+
+<nav class="bar" aria-label="Navigation"><div>
+  <a href="#seance" data-v="seance"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>Séance</a>
+  <a href="#programme" data-v="programme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2 2 4-4"/></svg>Programme</a>
+  <a href="#progres" data-v="progres"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7"/></svg>Progrès</a>
+  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="card" id="sheetCard"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parse=v=>{const m=String(v).trim().match(/^(\d+)(?:[:.,'](\d{1,2}))?$/);if(!m)return null;return m[2]!=null?(+m[1])*60+(+m[2]):+m[1]};
+const r5=s=>Math.max(5,Math.round(s/5)*5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DEF={mode:'static',pb:150,pbE:50,prep:120,lungs:'full',co2pct:50,co2n:8,o2pct:80,o2n:8,pat:'coh',bmin:5,custom:[[120,60],[105,60],[90,60],[75,60]],voice:true,sound:true,vib:true,wake:true,ann:'min',cue:true,up:false,days:3,prog:null};
+const S=Object.assign({},DEF,load('apnee.set',{}));
+let H=load('apnee.hist',[]);if(!Array.isArray(H))H=[];
+const saveS=()=>{S._t=Date.now();save('apnee.set',S);queueSync()},saveH=()=>save('apnee.hist',H);
+/* suivi des changements à envoyer au compte */
+let dirty=new Set(load('apnee.dirty',[])),tomb=new Set(load('apnee.tomb',[]));
+const saveQ=()=>{save('apnee.dirty',[...dirty]);save('apnee.tomb',[...tomb])};
+const dirt=id=>{dirty.add(id);tomb.delete(id);saveQ();queueSync()};
+const bury=id=>{tomb.add(id);dirty.delete(id);saveQ();queueSync()};
+const NAMES0=['static','co2','o2','custom','breath'];
+function clean(x){if(!x||typeof x.d!=='number'||!NAMES0.includes(x.m))return null;return{id:String(x.id||x.d.toString(36)).slice(0,40),d:x.d,m:x.m,holds:Array.isArray(x.holds)?x.holds.map(Number).filter(isFinite).slice(0,50):[],best:+x.best||0,fc:x.fc==null?null:+x.fc,nc:+x.nc||0,done:x.done!==false,feel:x.feel>=1&&x.feel<=5?+x.feel:null,note:String(x.note||'').slice(0,400),lungs:x.lungs==='empty'?'empty':x.m==='static'?'full':undefined,pct:+x.pct||undefined}}
+let P=null; /* séance du programme en attente */
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+
+const PATS={
+  coh:{n:'Cohérence cardiaque',p:[5,0,5,0],d:'6 respirations par minute. Calme le cœur avant une séance.'},
+  box:{n:'Respiration carrée',p:[4,4,4,4],d:'Utilisée par les apnéistes pour poser le mental. Doux travail de rétention.'},
+  r478:{n:'Relaxation 4-7-8',p:[4,7,8,0],d:'Expiration longue, active le parasympathique. Idéal le soir.'},
+  belly:{n:'Ventrale 1:2',p:[4,0,8,0],d:'Expiration deux fois plus longue que l\'inspiration. La base de la préparation.'},
+  slow:{n:'Respiration lente 4-2-8-2',p:[4,2,8,2],d:'Courtes pauses poumons pleins et vides. Prépare aux sensations de l\'apnée.'}
+};
+const NAMES={static:'Statique',co2:'Table CO₂',o2:'Table O₂',custom:'Table perso',breath:'Respiration'};
+const BL=['Inspirez','Retenez','Expirez','Poumons vides'];
+const HINT={
+  breathe:'Respirez lentement par le ventre, puis la poitrine. Pas d\'hyperventilation : un souffle normal, juste plus calme.',
+  hold:'Relâchez la mâchoire, les épaules, le front. Les contractions du diaphragme sont normales : laissez-les passer.',
+  rec:'Respiration de récupération : inspirez vite par la bouche, bloquez 1 à 2 s poumons pleins, expirez doucement. 3 fois.',
+  in:'Gonflez le ventre, puis les côtes, puis le haut de la poitrine.',hold1:'Gardez l\'air sans forcer, gorge ouverte.',out:'Laissez sortir l\'air lentement, sans pousser.',hold2:'Restez détendu, poumons vides.'
+};
+const FEEL=['Très dur','Dur','Correct','Facile','Très facile'];
+const pbOf=(m,l)=>m==='static'&&(l||S.lungs)==='empty'?S.pbE:S.pb;
+
+/* -------- construction des séances -------- */
+function steps(m,o={}){
+  const st=[];
+  if(m==='static'){
+    const e=S.lungs==='empty';
+    st.push({t:'breathe',d:S.prep,l:'Respiration calme'},{t:'hold',d:null,l:e?'Apnée poumons vides':'Apnée'},{t:'rec',d:30,l:'Récupération'});
+  }else if(m==='co2'){
+    const pct=o.pct??S.co2pct,n=o.n??S.co2n,h=r5(S.pb*pct/100);
+    for(let i=0;i<n;i++)st.push({t:'breathe',d:Math.max(15,120-15*i),l:'Repos',k:i},{t:'hold',d:h,l:'Apnée',k:i});
+  }else if(m==='o2'){
+    const pct=o.pct??S.o2pct,n=o.n??S.o2n;
+    for(let i=0;i<n;i++)st.push({t:'breathe',d:120,l:'Repos',k:i},{t:'hold',d:r5(S.pb*(.4+(pct/100-.4)*i/Math.max(1,n-1))),l:'Apnée',k:i});
+  }else if(m==='custom'){
+    S.custom.forEach(([r,h],i)=>st.push({t:'breathe',d:r,l:'Repos',k:i},{t:'hold',d:h,l:'Apnée',k:i}));
+  }else{
+    const p=PATS[o.pat??S.pat].p,c=p.reduce((a,b)=>a+b,0),n=Math.max(1,Math.round((o.min??S.bmin)*60/c)),ty=['in','hold1','out','hold2'];
+    for(let i=0;i<n;i++)p.forEach((d,j)=>{if(d)st.push({t:ty[j],d,l:BL[j],k:i,n})});
+  }
+  return st;
+}
+
+/* -------- son, voix, vibration, écran -------- */
+let ac=null,wl=null;
+function beep(f=660,len=.12,v=.18){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch(e){}}
+function say(t){if(!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function buzz(p){if(!S.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+async function lock(on){try{if(on&&S.wake&&navigator.wakeLock&&!document.hidden)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+const spoken=t=>{const m=Math.floor(t/60),s=Math.round(t%60);return(m?m+(m>1?' minutes':' minute'):'')+(s?(m?' ':'')+s+(m?'':' secondes'):'')};
+
+/* -------- moteur -------- */
+let R=null;
+const C=2*Math.PI*146;
+function start(){
+  const o=P||{};
+  R={mode:S.mode,o,st:steps(S.mode,o),i:0,t0:0,off:0,paused:false,last:-1,holds:[],contr:[],ncs:[],cur:[],lungs:S.lungs,pb:pbOf(S.mode)};
+  lock(true);enter(0);requestAnimationFrame(loop);ui();
+}
+function enter(ov){
+  const s=R.st[R.i],quiet=ov>2;
+  R.t0=performance.now()-ov*1000;R.off=0;R.last=-1;R.cur=[];R.lm=0;R.pbs=0;
+  if(!quiet){
+    if(s.t==='hold'){say('Apnée');beep(880,.35)}
+    else if(s.t==='breathe'){if(R.i>0)say('Respirez');beep(520,.35)}
+    else if(s.t==='rec'){say('Respirez. Récupération');beep(520,.35)}
+    else{say(s.l);beep(s.t==='in'?600:s.t==='out'?440:520,.15,.1)}
+    buzz(s.t==='hold'?[80,60,80]:120);
+  }
+  render();
+}
+function el(){return R.paused?R.off:R.off+(performance.now()-R.t0)/1000}
+function endHold(t){R.holds.push(Math.round(t));R.contr.push(R.cur.length?Math.round(R.cur[0]):null);R.ncs.push(R.cur.length)}
+function next(ov=0){
+  const s=R.st[R.i];
+  if(s.t==='hold')endHold(s.d??el());
+  R.i++;
+  if(R.i>=R.st.length)return finish(true);
+  enter(ov);
+}
+function cues(s,t){
+  const left=s.d-t,sec=Math.ceil(left);
+  if(sec===R.last)return;R.last=sec;
+  const nextHold=R.st[R.i+1]&&R.st[R.i+1].t==='hold';
+  if(R.mode!=='breath'&&sec<=3&&sec>0)beep(sec===1?740:600,.08);
+  if(s.t==='breathe'&&nextHold&&S.ann!=='off'){if(sec===10&&s.d>12)say('10 secondes');if(S.cue&&sec===5&&s.d>7)say('Dernière inspiration')}
+  if(s.t==='hold'&&S.ann!=='off'){if(sec===30&&s.d>40)say('Encore 30 secondes');if(S.ann==='30'&&sec===10&&s.d>15)say('10 secondes')}
+}
+function loop(){
+  if(!R)return;
+  if(!R.paused){
+    const s=R.st[R.i],t=el();
+    if(s.d!=null){cues(s,t);if(t>=s.d){next(t-s.d);if(!R)return}}
+    else{
+      const step=S.ann==='30'?30:60,m=Math.floor(t/step);
+      if(S.ann!=='off'&&m>0&&m!==R.lm){R.lm=m;say(spoken(m*step))}
+      if(!R.pbs&&t>=R.pb){R.pbs=1;beep(990,.25);buzz(200)}
+    }
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+function finish(done){
+  const res={id:Date.now().toString(36),d:Date.now(),m:R.mode,holds:R.holds,best:R.holds.length?Math.max(...R.holds):0,fc:null,nc:R.ncs.reduce((a,b)=>a+b,0),done,feel:null,note:'',lungs:R.mode==='static'?R.lungs:undefined,pct:R.o.pct};
+  const fc=R.contr.filter(x=>x!=null);if(fc.length)res.fc=Math.min(...fc);
+  const prog=R.o.prog,pb=R.pb;
+  R=null;lock(false);
+  if(prog!=null&&done&&S.prog&&!S.prog.done.includes(prog)){S.prog.done.push(prog);saveS()}
+  if(prog!=null&&done)P=null;
+  say(done?'Séance terminée. Bravo.':'Séance arrêtée.');beep(700,.5);buzz([100,80,100]);
+  ui();panel();
+  if(res.m==='breath'){if(done){H.unshift(res);saveH();dirt(res.id);toast('Séance de respiration enregistrée')}idle(done?'Séance terminée':'Séance arrêtée');renderAll();return}
+  if(!res.holds.length){idle('Séance arrêtée');return}
+  idle(res.m==='static'?'Dernière apnée':'Séance terminée',res.best);
+  sheet(res,pb);
+}
+
+/* -------- rendu de l'anneau -------- */
+const arc=$('arc'),blob=$('blob'),pbm=$('pbm');
+function render(){
+  if(!R)return;
+  const stg=$('stage'),s=R.st[R.i],t=el(),isHold=s.t==='hold';
+  stg.classList.toggle('hold',isHold||s.t==='hold1');
+  let frac,col=isHold?'#ffc46b':'#5ee6d0',over=false;
+  if(s.d!=null){frac=Math.min(1,t/s.d);$('time').textContent=fmt(isHold&&S.up?t:s.d-t)}
+  else{frac=Math.min(1,t/Math.max(1,R.pb));over=t>R.pb;$('time').textContent=fmt(t);if(over)col='#ff6f61'}
+  stg.classList.toggle('over',over);
+  arc.style.stroke=col;arc.setAttribute('stroke-dashoffset',C*(1-frac));
+  pbm.setAttribute('opacity',s.d==null?1:0);
+  let r=90;const p=Math.min(1,t/(s.d||1)),e=.5-Math.cos(Math.PI*p)/2;
+  if(s.t==='in')r=55+70*e;else if(s.t==='out')r=125-70*e;else if(s.t==='hold1')r=125;else if(s.t==='hold2')r=55;
+  else if(s.t==='breathe'||s.t==='rec')r=90+8*Math.sin(t*Math.PI/5);else r=70;
+  blob.setAttribute('r',r);blob.style.fill=col;blob.style.opacity=isHold?.08:.16;
+  $('phase').textContent=over?'Au-delà du record':s.l;
+  let meta='';
+  if(s.k!=null&&R.mode!=='breath')meta='Manche '+(s.k+1)+' / '+(R.st.length/2);
+  else if(R.mode==='breath')meta='Cycle '+(s.k+1)+' / '+s.n;
+  else if(isHold)meta='Record '+fmt(R.pb);
+  if(isHold&&R.cur.length)meta+=' · '+R.cur.length+' contraction'+(R.cur.length>1?'s':'');
+  $('meta').textContent=meta;
+  $('hint').textContent=HINT[s.t]||'';
+  $('bMain').textContent=R.paused?'Reprendre':isHold?(s.d==null?'Respirer':'Respirer (fin)'):'Pause';
+  $('bContr').hidden=!isHold||R.paused;
+  document.querySelectorAll('#rows li[data-k]').forEach(li=>{const k=+li.dataset.k;li.classList.toggle('now',k===s.k);li.classList.toggle('done',k<s.k)});
+}
+function idle(ph,val){
+  const stg=$('stage');stg.classList.remove('hold','over');
+  arc.setAttribute('stroke-dashoffset',ph?0:C);arc.style.stroke='#5ee6d0';pbm.setAttribute('opacity',0);blob.setAttribute('r',90);blob.style.fill='#5ee6d0';blob.style.opacity=.12;
+  const tot=steps(S.mode,P||{}).reduce((a,s)=>a+(s.d||0),0);
+  $('phase').textContent=ph||'Prêt';
+  $('time').textContent=val!=null?fmt(val):S.mode==='static'?fmt(pbOf('static')):fmt(tot);
+  $('meta').textContent=val!=null?(S.mode==='static'?'':'Meilleure apnée'):ph?'':S.mode==='static'?(S.lungs==='empty'?'Record poumons vides':'Votre record actuel'):'Durée de la séance';
+  $('hint').textContent=ph?'Prenez quelques respirations calmes avant de relancer.':{
+    static:S.lungs==='empty'?'Préparation calme, puis expirez passivement sans forcer et retenez. Plus exigeant : restez bien en dessous de vos limites.':'Respiration calme, puis une grande inspiration et une apnée libre. Arrêtez quand vous le souhaitez.',
+    co2:'Apnée fixe, repos de plus en plus court : on apprend à tolérer le CO₂.',
+    o2:'Repos fixe, apnée de plus en plus longue : on apprend à gérer le manque d\'O₂.',
+    custom:'Votre propre table : réglez chaque repos et chaque apnée.',
+    breath:'Suivez le cercle : il gonfle quand vous inspirez, se vide quand vous expirez.'}[S.mode];
+  $('bMain').textContent='Démarrer';
+}
+function ui(){
+  const on=!!R;
+  $('bStop').hidden=!on;if(!on)$('bContr').hidden=true;
+  document.querySelectorAll('#modes button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===S.mode);b.disabled=on&&b.dataset.m!==S.mode});
+  document.querySelectorAll('#panel input,#panel select,#panel button').forEach(x=>x.disabled=on);
+}
+
+/* -------- panneau de séance -------- */
+function rowsHTML(){
+  const st=steps(S.mode,P||{}),rows=[];
+  for(let i=0;i<st.length;i+=2)rows.push(`<li data-k="${i/2}"><b>${i/2+1}</b><span class="r">Repos ${fmt(st[i].d)}</span><span class="h">Apnée ${fmt(st[i+1].d)}</span></li>`);
+  const tot=st.reduce((a,s)=>a+s.d,0);
+  return `<ul class="rows" id="rows"><li class="head"><span></span><span>Respiration</span><span>Apnée</span></li>${rows.join('')}</ul><p class="note">Durée totale ${fmt(tot)}, calculée sur votre record de ${fmt(S.pb)}.</p>`;
+}
+const pbField=()=>`<label>Record statique (min:s)<input id="pb" inputmode="numeric" value="${fmt(S.pb)}"></label>`;
+const nSel=(id,v)=>`<label>Manches<select id="${id}">${[4,5,6,7,8,9,10].map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+function panel(){
+  const p=$('panel');let h='';
+  if(P)h+=`<div class="banner"><span>Programme : semaine ${P.w}, ${NAMES[P.m]}${P.pct?' à '+P.pct+' %':''}</span><button class="link" id="unP">Séance libre</button></div>`;
+  if(S.mode==='static'){
+    const last=H.filter(x=>x.m==='static'&&(x.lungs||'full')===S.lungs).slice(0,5);
+    h+=`<h2>Apnée statique</h2><p>Mesurez votre temps maximal. Le record poumons pleins sert à calculer les tables CO₂ et O₂.</p>
+    <div class="seg" style="margin-bottom:14px" role="group" aria-label="Poumons"><button data-l="full" aria-pressed="${S.lungs==='full'}">Poumons pleins</button><button data-l="empty" aria-pressed="${S.lungs==='empty'}">Poumons vides</button></div>
+    <div class="fields">${S.lungs==='full'?pbField():`<label>Record poumons vides<input id="pbE" inputmode="numeric" value="${fmt(S.pbE)}"></label>`}<label>Préparation<select id="prep">${[60,120,180,240,300].map(v=>`<option value="${v}" ${S.prep==v?'selected':''}>${v/60} min</option>`).join('')}</select></label></div>
+    <ul class="rows"><li class="head"><span></span><span>Dernières apnées</span><span>1re contraction</span></li>${last.length?last.map((x,i)=>`<li><b>${i+1}</b><span class="h">${fmt(x.best)}</span><span>${x.fc!=null?fmt(x.fc):'–'}</span></li>`).join(''):'<li><b></b><span>Aucune apnée pour l\'instant</span><span></span></li>'}</ul>
+    <p class="note">Une seule apnée maximale par jour suffit. Si la 1re contraction arrive plus tard au fil des séances, vous progressez.</p>`;
+  }else if(S.mode==='co2'){
+    h+=`<h2>Table CO₂</h2><p>Apnée constante, repos qui baisse de 15 s à chaque manche. Travaille la tolérance à l'envie de respirer.</p>
+    <div class="fields">${pbField()}${P?'':`<label>Apnée : ${S.co2pct} % du record<input type="range" id="co2pct" min="40" max="65" step="5" value="${S.co2pct}"></label>${nSel('co2n',S.co2n)}`}</div>${rowsHTML()}`;
+  }else if(S.mode==='o2'){
+    h+=`<h2>Table O₂</h2><p>Repos fixe de 2 min, apnée qui s'allonge à chaque manche. Habitue le corps au manque d'oxygène.</p>
+    <div class="fields">${pbField()}${P?'':`<label>Dernière apnée : ${S.o2pct} %<input type="range" id="o2pct" min="60" max="85" step="5" value="${S.o2pct}"></label>${nSel('o2n',S.o2n)}`}</div>${rowsHTML()}`;
+  }else if(S.mode==='custom'){
+    const tot=S.custom.reduce((a,[r,h])=>a+r+h,0);
+    h+=`<h2>Table personnalisée</h2><p>Saisissez chaque repos et chaque apnée en min:s. Pratique pour suivre la table d'un coach.</p>
+    <ul class="rows ed" id="rows"><li class="head"><span></span><span>Repos</span><span>Apnée</span><span></span></li>${S.custom.map(([r,hh],i)=>`<li data-k="${i}"><b>${i+1}</b><input data-i="${i}" data-j="0" inputmode="numeric" value="${fmt(r)}" aria-label="Repos manche ${i+1}"><input data-i="${i}" data-j="1" inputmode="numeric" value="${fmt(hh)}" aria-label="Apnée manche ${i+1}"><button class="x" data-del="${i}" aria-label="Supprimer la manche ${i+1}">×</button></li>`).join('')}</ul>
+    <div class="row2"><button class="btn sm" id="addR">Ajouter une manche</button><button class="btn sm" id="cpC">Copier la table CO₂</button><button class="btn sm" id="cpO">Copier la table O₂</button></div>
+    <p class="note">${S.custom.length} manches, durée totale ${fmt(tot)}.</p>`;
+  }else{
+    h+=`<h2>Respiration guidée</h2><p>Avant une séance pour se relâcher, ou seule pour apprendre à respirer lentement.</p>
+    <div class="pat">${Object.entries(PATS).map(([k,v])=>`<button data-p="${k}" aria-pressed="${S.pat===k}"><strong>${v.n}</strong><code>${v.p.filter(Boolean).join('·')}</code><span>${v.d}</span></button>`).join('')}</div>
+    <div class="fields"><label>Durée<select id="bmin">${[2,3,5,10,15,20].map(v=>`<option value="${v}" ${S.bmin==v?'selected':''}>${v} min</option>`).join('')}</select></label></div>`;
+  }
+  h+=`<div class="safe"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2 19 18H1Z" fill="none" stroke="#ff6f61" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v4M10 14.5v.5" stroke="#ff6f61" stroke-width="2" stroke-linecap="round"/></svg><span>Hors de l'eau uniquement, assis ou allongé. Jamais en conduisant, debout ou dans le bain. Pas d'hyperventilation avant une apnée. Vertiges ou picotements : arrêtez.</span></div>`;
+  p.innerHTML=h;bindPanel();ui();if(!R)idle();
+}
+function bindPanel(){
+  const set=(k,v)=>{S[k]=v;saveS()};
+  const tm=(id,k,min,max)=>{const e=$(id);if(e)e.addEventListener('change',()=>{const v=parse(e.value);if(v&&v>=min&&v<=max){set(k,v);panel()}else{e.value=fmt(S[k]);toast('Format attendu : 2:30')}})};
+  tm('pb','pb',20,900);tm('pbE','pbE',10,600);
+  ['prep','co2n','o2n','bmin','co2pct','o2pct'].forEach(k=>{const e=$(k);if(e)e.addEventListener('change',()=>{set(k,+e.value);panel()})});
+  document.querySelectorAll('.pat button').forEach(b=>b.addEventListener('click',()=>{set('pat',b.dataset.p);panel()}));
+  document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{set('lungs',b.dataset.l);panel()}));
+  const u=$('unP');if(u)u.addEventListener('click',()=>{P=null;panel()});
+  document.querySelectorAll('#rows input').forEach(e=>e.addEventListener('change',()=>{const v=parse(e.value),i=+e.dataset.i,j=+e.dataset.j;if(v!=null&&v>=(j?5:0)&&v<=900){S.custom[i][j]=v;saveS();panel()}else{e.value=fmt(S.custom[i][j]);toast('Format attendu : 1:30')}}));
+  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(S.custom.length<2)return toast('Gardez au moins une manche');S.custom.splice(+b.dataset.del,1);saveS();panel()}));
+  const a=$('addR');if(a)a.addEventListener('click',()=>{const l=S.custom[S.custom.length-1]||[120,60];S.custom.push([l[0],l[1]]);saveS();panel()});
+  const cp=m=>{const st=steps(m);S.custom=[];for(let i=0;i<st.length;i+=2)S.custom.push([st[i].d,st[i+1].d]);saveS();panel();toast('Table copiée, modifiable')};
+  const c1=$('cpC');if(c1)c1.addEventListener('click',()=>cp('co2'));
+  const c2=$('cpO');if(c2)c2.addEventListener('click',()=>cp('o2'));
+}
+
+/* -------- fiche de fin de séance -------- */
+function sheet(res,pb){
+  const rec=res.m==='static'&&res.best>pb;
+  let feel=null;
+  $('sheetCard').innerHTML=`<h2 id="shTitle">${res.done?'Séance terminée':'Séance arrêtée'}</h2>
+  <p class="note" style="margin:0">${NAMES[res.m]}${res.lungs==='empty'?', poumons vides':''}</p>
+  <div class="big">${fmt(res.best)}</div><p style="margin:0 0 14px">${rec?'<span class="rec">Nouveau record, ancien '+fmt(pb)+'</span>':res.m==='static'?'Record actuel '+fmt(pb):'Meilleure apnée de la séance'}</p>
+  ${res.holds.length>1?`<p class="note">Apnées : ${res.holds.map(fmt).join(' · ')}</p>`:''}
+  <p class="note">${res.nc?res.nc+' contraction'+(res.nc>1?'s':'')+', la 1re à '+fmt(res.fc):'Aucune contraction notée'}</p>
+  <h3 style="margin-top:18px">Ressenti</h3><div class="feel" id="feel">${FEEL.map((f,i)=>`<button data-f="${i+1}" aria-pressed="false">${f}</button>`).join('')}</div>
+  <label>Note (sommeil, digestion, sensations…)<textarea id="shNote" maxlength="400"></textarea></label>
+  <div class="row2" style="margin-top:18px"><button class="btn main" id="shSave">Enregistrer</button><button class="btn" id="shDrop">Ne pas enregistrer</button></div>`;
+  $('sheet').hidden=false;
+  document.querySelectorAll('#feel button').forEach(b=>b.addEventListener('click',()=>{feel=+b.dataset.f;document.querySelectorAll('#feel button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+  $('shSave').addEventListener('click',()=>{
+    res.feel=feel;res.note=$('shNote').value.trim();H.unshift(res);H=H.slice(0,1000);saveH();dirt(res.id);
+    if(res.m==='static'&&res.best>pbOf('static',res.lungs)){if(res.lungs==='empty')S.pbE=res.best;else S.pb=res.best;saveS();toast('Record mis à jour : '+fmt(res.best))}else toast('Séance enregistrée');
+    $('sheet').hidden=true;panel();renderAll();
+  });
+  $('shDrop').addEventListener('click',()=>{$('sheet').hidden=true;toast('Séance non enregistrée')});
+  $('shSave').focus();
+}
+
+/* -------- programme -------- */
+function plan(){
+  const n=S.days,lv=[[50,70],[55,75],[60,80]],pats={3:['co2','o2','co2'],4:['co2','o2','co2','o2'],5:['breath','co2','o2','co2','o2']}[n],out=[];
+  for(let w=1;w<=6;w++){const [c,o]=lv[Math.ceil(w/2)-1];pats.forEach((m,j)=>{if(w%2===0&&j===n-1)m='static';out.push({w,m,pct:m==='co2'?c:m==='o2'?o:undefined})})}
+  return out;
+}
+function renderProg(){
+  const b=$('progBody'),pl=plan();
+  if(!S.prog){
+    b.innerHTML=`<div class="hero"><div><b>${S.days} séances par semaine, 6 semaines</b><p class="note">Les tables montent de 50 à 60 % (CO₂) et de 70 à 80 % (O₂) de votre record. Une apnée maximale toutes les deux semaines mesure vos progrès.</p></div><button class="btn main" id="pStart">Commencer le programme</button></div>
+    <div class="fields" style="max-width:22em"><label>Séances par semaine<select id="pDays">${[3,4,5].map(v=>`<option ${S.days==v?'selected':''}>${v}</option>`).join('')}</select></label></div>${weeks(pl,-1)}`;
+  }else{
+    const done=S.prog.done,nx=pl.findIndex((_,i)=>!done.includes(i)),pct=Math.round(done.length/pl.length*100);
+    const lastT=H.find(x=>x.m==='co2'||x.m==='o2'||x.m==='custom'),hrs=lastT?(Date.now()-lastT.d)/36e5:99;
+    b.innerHTML=`<div class="hero"><div>${nx<0?'<b>Programme terminé</b><p class="note">Bravo. Mesurez votre nouveau record en statique, puis relancez un cycle : les tables suivront.</p>':`<b>Prochaine : ${NAMES[pl[nx].m]}${pl[nx].pct?' '+pl[nx].pct+' %':''}</b><p class="note">Semaine ${pl[nx].w} · ${done.length} séance${done.length>1?'s':''} sur ${pl.length} faite${done.length>1?'s':''}${hrs<20?' · dernière table il y a '+(hrs<1?'moins d\'1 h':Math.round(hrs)+' h')+', laissez idéalement 24 h':''}</p>`}<div class="prog"><i style="width:${pct}%"></i></div></div>${nx<0?'':'<button class="btn main" id="pGo">Lancer la séance</button>'}</div>
+    ${weeks(pl,nx)}<div class="row2" style="margin-top:20px"><button class="btn sm warn" id="pReset">Recommencer le programme</button></div>`;
+  }
+  const s=$('pStart');if(s)s.addEventListener('click',()=>{S.prog={start:Date.now(),done:[]};saveS();renderProg()});
+  const d=$('pDays');if(d)d.addEventListener('change',()=>{S.days=+d.value;saveS();renderProg()});
+  const g=$('pGo');if(g)g.addEventListener('click',()=>launch(pl.findIndex((_,i)=>!S.prog.done.includes(i))));
+  const r=$('pReset');if(r)r.addEventListener('click',()=>{if(r.dataset.ok){S.prog=null;P=null;saveS();renderProg()}else{r.dataset.ok=1;r.textContent='Confirmer : tout remettre à zéro'}});
+  b.querySelectorAll('[data-s]').forEach(x=>x.addEventListener('click',()=>{if(!S.prog)return toast('Commencez d\'abord le programme');launch(+x.dataset.s)}));
+}
+function weeks(pl,nx){
+  const done=S.prog?S.prog.done:[];let h='<div class="weeks">';
+  for(let w=1;w<=6;w++){
+    const it=pl.map((s,i)=>({...s,i})).filter(s=>s.w===w);
+    h+=`<div class="week"><h3>Semaine ${w}<span>${it.filter(s=>done.includes(s.i)).length}/${it.length}</span></h3>${it.map(s=>`<button class="ses ${done.includes(s.i)?'ok':''} ${s.i===nx?'nx':''}" data-s="${s.i}"><span class="c">${done.includes(s.i)?'✓':''}</span><span>${NAMES[s.m]}<small>${{co2:'Repos décroissant',o2:'Apnée croissante',static:'Test du record',breath:'5 min, cohérence cardiaque'}[s.m]}</small></span><span class="p">${s.pct?s.pct+' %':''}</span></button>`).join('')}</div>`;
+  }
+  return h+'</div>';
+}
+function launch(i){
+  const s=plan()[i];if(!s||R)return;
+  P={w:s.w,m:s.m,pct:s.pct,prog:i};if(s.m==='static')S.lungs='full';
+  if(s.m==='breath'){P.pat='coh';P.min=5}
+  S.mode=s.m;saveS();location.hash='seance';panel();
+}
+
+/* -------- progrès -------- */
+const df=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const dk=d=>new Date(d).toDateString();
+function renderStats(){
+  const b=$('statBody'),st=H.filter(x=>x.m==='static'&&(x.lungs||'full')==='full'),se=H.filter(x=>x.m==='static'&&x.lungs==='empty');
+  const tot=H.reduce((a,x)=>a+(x.holds||[]).reduce((p,q)=>p+q,0),0),m30=H.filter(x=>Date.now()-x.d<30*864e5).length;
+  const days=new Set(H.map(x=>dk(x.d)));let streak=0;for(let d=new Date();;d.setDate(d.getDate()-1)){if(days.has(d.toDateString()))streak++;else if(streak||d.toDateString()!==new Date().toDateString())break}
+  b.innerHTML=acctLine()+`<div class="stats"><div class="stat"><b>${fmt(S.pb)}</b><span>Record poumons pleins</span></div><div class="stat"><b>${fmt(S.pbE)}</b><span>Record poumons vides</span></div><div class="stat"><b>${m30}</b><span>Séances sur 30 jours</span></div><div class="stat"><b>${streak} j</b><span>Série en cours</span></div><div class="stat"><b>${Math.floor(tot/3600)?Math.floor(tot/3600)+' h '+Math.floor(tot%3600/60):Math.floor(tot/60)+' min'}</b><span>Temps total en apnée</span></div></div>
+  <div class="cols"><div class="panel"><h2>Apnée statique</h2><p>${st.length>1?'Chaque point est une apnée poumons pleins enregistrée.':'Exemple de courbe : la vôtre apparaîtra après deux apnées statiques enregistrées.'}</p><div class="fig" id="chart"></div></div>
+  <div><h2>Historique</h2>${H.length?`<ul class="list">${H.slice(0,40).map(x=>`<li><div><strong>${NAMES[x.m]}${x.lungs==='empty'?', vides':''}${x.pct?' '+x.pct+' %':''}</strong><div class="d">${esc(df.format(new Date(x.d)))}${x.holds&&x.holds.length>1?' · '+x.holds.length+' apnées':''}${x.done===false?' · arrêtée':''}</div></div><div class="v">${x.m==='breath'?'':fmt(x.best)}</div>${x.note?`<div class="n">${esc(x.note)}</div>`:''}<div class="a">${x.feel?`<span class="dots" title="${FEEL[x.feel-1]}">${[1,2,3,4,5].map(i=>`<i class="${i<=x.feel?'on':''}"></i>`).join('')}</span> ${FEEL[x.feel-1]}`:''}${x.fc!=null?`<span>1re contraction ${fmt(x.fc)}</span>`:''}<button class="link del" data-id="${esc(x.id)}">Supprimer</button></div></li>`).join('')}</ul>`:'<p class="note">Aucune séance enregistrée. Lancez une apnée statique pour mesurer votre point de départ.</p>'}</div></div>`;
+  b.querySelectorAll('[data-id]').forEach(x=>x.addEventListener('click',()=>{if(x.dataset.ok){H=H.filter(h=>h.id!==x.dataset.id);saveH();bury(x.dataset.id);renderStats()}else{x.dataset.ok=1;x.textContent='Confirmer la suppression'}}));
+  const pts=st.length>1?st.slice(0,30).reverse().map(x=>({d:x.d,v:x.best})):[105,118,112,130,138,135,150,162].map((v,i)=>({d:Date.now()-(7-i)*4*864e5,v,ex:1}));
+  drawChart(pts);
+}
+let ro=null;
+function drawChart(pts){
+  const box=$('chart');if(!box)return;
+  const draw=()=>{
+    const W=box.clientWidth,Hh=box.clientHeight;if(!W)return;
+    const L=44,Rm=50,T=16,B=28,mx=Math.ceil(Math.max(...pts.map(p=>p.v))*1.15/30)*30,step=mx>300?60:30;
+    const x=i=>L+(pts.length<2?0:i*(W-L-Rm)/(pts.length-1)),y=v=>T+(Hh-T-B)*(1-v/mx);
+    let g='';for(let v=0;v<=mx;v+=step)g+=`<line x1="${L}" x2="${W-Rm+10}" y1="${y(v)}" y2="${y(v)}" stroke="#164a60"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+    const line=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)).join(''),area=line+`L${x(pts.length-1)} ${y(0)}L${x(0)} ${y(0)}Z`;
+    const best=Math.max(...pts.map(p=>p.v)),last=pts[pts.length-1],ex=pts[0].ex;
+    const lab=W<420?[0,pts.length-1]:[0,Math.floor((pts.length-1)/2),pts.length-1];
+    box.innerHTML=`<svg role="img" aria-label="Évolution de l'apnée statique"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ee6d0" stop-opacity=".35"/><stop offset="1" stop-color="#5ee6d0" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)" opacity="${ex?.5:1}"/><path d="${line}" fill="none" stroke="#5ee6d0" stroke-width="2.5" stroke-linejoin="round" opacity="${ex?.5:1}"/>${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="${p.v===best?6:3.5}" fill="${p.v===best?'#ffc46b':'#5ee6d0'}" stroke="#073246" stroke-width="2"/>`).join('')}<text x="${x(pts.length-1)+10}" y="${y(last.v)+5}" style="fill:#e8f6f4;font-weight:600">${fmt(last.v)}</text>${[...new Set(lab)].map(i=>`<text x="${x(i)}" y="${Hh-6}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}">${esc(new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'}).format(new Date(pts[i].d)))}</text>`).join('')}${ex?`<text x="${W/2}" y="${T+14}" text-anchor="middle" style="fill:#ffc46b">Exemple</text>`:''}</svg>`;
+  };
+  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(box);draw();
+}
+$('bExport').addEventListener('click',()=>{
+  try{const blob=new Blob([JSON.stringify({app:'apnee-a-sec',v:1,date:new Date().toISOString(),settings:S,history:H},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='apnee-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Sauvegarde exportée')}catch(e){toast('Export impossible ici')}
+});
+$('fImport').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const j=JSON.parse(rd.result),hist=Array.isArray(j)?j:j.history;if(!Array.isArray(hist))throw 0;
+    const ids=new Set(H.map(x=>x.id));let n=0;hist.forEach(x=>{const c=clean(x);if(c&&!ids.has(c.id)){H.push(c);ids.add(c.id);dirty.add(c.id);n++}});saveQ();queueSync();
+    H.sort((a,b)=>b.d-a.d);saveH();if(j.settings&&+j.settings.pb>S.pb){S.pb=+j.settings.pb;saveS()}renderAll();toast(n+' séance'+(n>1?'s':'')+' importée'+(n>1?'s':''))}catch(err){toast('Fichier non reconnu')}};
+  rd.readAsText(f);e.target.value='';
+});
+
+/* -------- réglages -------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;renderSet()});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function renderSet(){
+  const tg=(k,t,s)=>`<label class="tg"><span>${t}</span>${s?`<small>${s}</small>`:''}<input type="checkbox" data-k="${k}" ${S[k]?'checked':''}></label>`;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('setBody').innerHTML=`
+  <div class="panel" id="acct"></div>
+  <div class="panel"><h2>Sons et voix</h2>${tg('voice','Annonces vocales','« Apnée », « Respirez », temps écoulé')}${tg('sound','Bips','3 dernières secondes de chaque phase')}${tg('vib','Vibrations','Changement de phase, contractions')}
+   <label class="tg" style="grid-template-columns:minmax(0,1fr)"><span>Annonce du temps</span><div class="seg" id="ann"><button data-a="off" aria-pressed="${S.ann==='off'}">Aucune</button><button data-a="min" aria-pressed="${S.ann==='min'}">Chaque minute</button><button data-a="30" aria-pressed="${S.ann==='30'}">Toutes les 30 s</button></div></label>
+   ${tg('cue','« Dernière inspiration »','Annoncée 5 s avant chaque apnée des tables')}</div>
+  <div class="panel"><h2>Séance</h2>${tg('wake','Garder l\'écran allumé','Pendant les séances')}${tg('up','Apnées des tables en temps écoulé','Sinon le temps restant s\'affiche')}
+   <div class="fields" style="margin-top:12px"><label>Record poumons pleins<input id="sPb" inputmode="numeric" value="${fmt(S.pb)}"></label><label>Record poumons vides<input id="sPbE" inputmode="numeric" value="${fmt(S.pbE)}"></label></div></div>
+  <div class="panel"><h2>Installer l'application</h2>${standalone()?'<p>L\'application est installée. Elle fonctionne aussi hors connexion.</p>':deferred?'<p>Ajoutez-la à votre écran d\'accueil : plein écran, accès direct, fonctionne hors connexion.</p><button class="btn main" id="inst">Installer</button>':ios?'<p>Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l\'écran d\'accueil ».</p>':'<p>Dans le menu du navigateur, choisissez « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p>'}</div>
+  <div class="panel"><h2>Bien s'entraîner</h2><p style="margin:0">Une table par jour au maximum, idéalement à jeun ou 2 h après un repas. Pas d'apnée maximale juste après une table. Le mode poumons vides est plus exigeant : restez loin de vos limites. Arrêtez immédiatement en cas de vertige, de picotements ou de vision trouble. Dans l'eau, jamais seul, même pour une apnée courte.</p>
+   <div class="row2" style="margin-top:16px"><button class="btn sm warn" id="wipe">Tout effacer</button></div></div>`;
+  renderAcct();
+  document.querySelectorAll('#setBody [data-k]').forEach(e=>e.addEventListener('change',()=>{S[e.dataset.k]=e.checked;saveS();if(e.dataset.k==='voice'&&e.checked)say('Annonces activées')}));
+  document.querySelectorAll('#ann button').forEach(b=>b.addEventListener('click',()=>{S.ann=b.dataset.a;saveS();renderSet()}));
+  [['sPb','pb',20,900],['sPbE','pbE',10,600]].forEach(([id,k,a,z])=>{const e=$(id);e.addEventListener('change',()=>{const v=parse(e.value);if(v&&v>=a&&v<=z){S[k]=v;saveS();toast('Record enregistré');panel()}else{e.value=fmt(S[k]);toast('Format attendu : 2:30')}})});
+  const i=$('inst');if(i)i.addEventListener('click',async()=>{try{deferred.prompt();await deferred.userChoice}catch(e){}deferred=null;renderSet()});
+  const w=$('wipe');w.addEventListener('click',async()=>{if(w.dataset.ok){if(SB.user){try{await wipeCloud()}catch(e){return toast('Effacement en ligne impossible, réessayez connecté')}}H=[];Object.assign(S,JSON.parse(JSON.stringify(DEF)));P=null;dirty.clear();tomb.clear();saveQ();saveH();saveS();renderAll();toast('Données effacées')}else{w.dataset.ok=1;w.textContent=SB.user?'Confirmer : effacer cet appareil et le compte':'Confirmer : effacer historique et réglages'}});
+}
+
+/* -------- compte et synchronisation (Supabase) -------- */
+const CFG=(()=>{const c=window.APNEE_CONFIG||{};const url=String(c.supabaseUrl||'').trim(),key=String(c.supabaseKey||'').trim();return{url,key,ok:/^https:\/\/[\w.-]+$/.test(url.replace(/\/$/,''))&&key.length>20}})();
+const SB={c:null,user:null,busy:false,again:false,msg:'',err:'',tab:'in',needPw:/type=(invite|recovery)/.test(location.hash),last:load('apnee.sync',{pull:null,st:0})};
+const saveLast=()=>save('apnee.sync',SB.last);
+const ERR={'Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirmez d\'abord votre e-mail avec le lien reçu.','User already registered':'Un compte existe déjà avec cet e-mail.','Signups not allowed for this instance':'Les inscriptions sont fermées : demandez une invitation.','Password should be at least 6 characters':'Mot de passe trop court.','Failed to fetch':'Pas de connexion au serveur.'};
+const tr=e=>{const m=(e&&e.message)||String(e);for(const k in ERR)if(m.includes(k))return ERR[k];return /rate limit/i.test(m)?'Trop de tentatives, réessayez dans quelques minutes.':m};
+const hhmm=d=>new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'}).format(d);
+function acctLine(){
+  if(!CFG.ok)return'';
+  return SB.user?`<p class="note" style="margin-top:14px">Progression sauvegardée sur le compte ${esc(SB.user.email)}.</p>`:`<p class="note" style="margin-top:14px"><a href="#reglages" style="color:var(--lag)">Créez un compte</a> pour sauvegarder votre progression et la retrouver sur tous vos appareils.</p>`;
+}
+function initCloud(){
+  if(!CFG.ok)return;
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  s.onload=()=>{
+    try{SB.c=window.supabase.createClient(CFG.url.replace(/\/$/,''),CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){SB.err='Configuration du compte invalide.';return renderAcct()}
+    SB.c.auth.onAuthStateChange((ev,session)=>{
+      const was=SB.user&&SB.user.id;SB.user=session?session.user:null;
+      if(ev==='PASSWORD_RECOVERY')SB.needPw=true;
+      if(SB.user&&SB.user.id!==was)setTimeout(()=>onLogin(),0);
+      if(/access_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#reglages'),route();
+      renderAcct();
+    });
+  };
+  s.onerror=()=>{SB.err='Service de compte injoignable (hors connexion ?). Vos séances restent enregistrées sur l\'appareil.';renderAcct()};
+  document.head.appendChild(s);
+}
+async function onLogin(){
+  const owner=load('apnee.owner',null),uid=SB.user.id;
+  if(owner&&owner!==uid){H=[];Object.assign(S,JSON.parse(JSON.stringify(DEF)));S._t=0;save('apnee.set',S);dirty.clear();tomb.clear();SB.last={pull:null,st:0}}
+  else if(!owner){H.forEach(x=>dirty.add(x.id));SB.last={pull:null,st:0};SB.first=true}
+  saveQ();saveLast();saveH();save('apnee.owner',uid);
+  await sync();
+}
+let qt=null;
+function queueSync(){if(!SB.user)return;clearTimeout(qt);qt=setTimeout(sync,1500)}
+async function sync(){
+  if(!SB.c||!SB.user)return;
+  if(SB.busy){SB.again=true;return}
+  SB.busy=true;SB.msg='Synchronisation…';renderAcct();
+  const uid=SB.user.id;
+  try{
+    /* 1. récupérer les séances modifiées ailleurs */
+    let q=SB.c.from('sessions').select('id,data,deleted,updated_at').order('updated_at',{ascending:true}).limit(2000);
+    if(SB.last.pull)q=q.gt('updated_at',SB.last.pull);
+    const {data:rows,error:e1}=await q;if(e1)throw e1;
+    const idx=new Map(H.map((x,i)=>[x.id,i]));let changed=false;
+    for(const r of rows||[]){
+      SB.last.pull=r.updated_at;
+      if(dirty.has(r.id)||tomb.has(r.id))continue;
+      if(r.deleted){if(idx.has(r.id)){H=H.filter(x=>x.id!==r.id);idx.clear();H.forEach((x,i)=>idx.set(x.id,i));changed=true}continue}
+      const c=clean(r.data);if(!c)continue;c.id=r.id;
+      if(idx.has(r.id))H[idx.get(r.id)]=c;else{H.push(c);idx.set(c.id,H.length-1)}
+      changed=true;
+    }
+    if(changed){H.sort((a,b)=>b.d-a.d);saveH()}
+    /* 2. envoyer les séances ajoutées ou supprimées ici */
+    const up=H.filter(x=>dirty.has(x.id)).map(x=>({user_id:uid,id:x.id,data:x,deleted:false}));
+    [...tomb].forEach(id=>up.push({user_id:uid,id,data:{},deleted:true}));
+    for(let i=0;i<up.length;i+=200){const {error}=await SB.c.from('sessions').upsert(up.slice(i,i+200),{onConflict:'user_id,id'});if(error)throw error}
+    up.forEach(r=>{dirty.delete(r.id);tomb.delete(r.id)});saveQ();
+    /* 3. réglages, records et programme : le plus récent gagne */
+    const {data:st,error:e3}=await SB.c.from('settings').select('data').maybeSingle();if(e3)throw e3;
+    if(SB.first&&st&&st.data){const m=S.mode,pb=Math.max(+S.pb||0,+st.data.pb||0),pbE=Math.max(+S.pbE||0,+st.data.pbE||0);Object.assign(S,DEF,st.data,{mode:m,pb,pbE,_t:Date.now()});save('apnee.set',S);changed=true}
+    SB.first=false;
+    const rt=st&&st.data&&+st.data._t||0,lt=+S._t||0;
+    if(rt>lt){const m=S.mode;Object.assign(S,DEF,st.data);S.mode=m;save('apnee.set',S);SB.last.st=rt;changed=true}
+    else if(lt>(SB.last.st||0)||!st){const {error}=await SB.c.from('settings').upsert({user_id:uid,data:S},{onConflict:'user_id'});if(error)throw error;SB.last.st=lt}
+    saveLast();
+    SB.msg='Synchronisé à '+hhmm(new Date());
+    if(changed&&!R)renderAll();
+  }catch(e){SB.msg=navigator.onLine?'Synchronisation impossible : '+tr(e):'Hors connexion : synchronisation au retour du réseau.'}
+  SB.busy=false;renderAcct();
+  if(SB.again){SB.again=false;queueSync()}
+}
+async function wipeCloud(){
+  const uid=SB.user.id;
+  const a=await SB.c.from('sessions').delete().eq('user_id',uid);if(a.error)throw a.error;
+  const b=await SB.c.from('settings').delete().eq('user_id',uid);if(b.error)throw b.error;
+  SB.last={pull:null,st:0};saveLast();
+}
+async function logout(){
+  await sync();
+  if(dirty.size||tomb.size){const b=$('aOut');if(b&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Des séances ne sont pas envoyées : déconnecter quand même';return}}
+  try{await SB.c.auth.signOut()}catch(e){}
+  SB.user=null;H=[];Object.assign(S,JSON.parse(JSON.stringify(DEF)));S._t=0;save('apnee.set',S);dirty.clear();tomb.clear();saveQ();saveH();
+  SB.last={pull:null,st:0};saveLast();save('apnee.owner',null);P=null;
+  renderAll();toast('Déconnecté. Vos données restent sur votre compte.');
+}
+function renderAcct(){
+  const b=$('acct');if(!b)return;
+  if(!CFG.ok){b.innerHTML='<h2>Compte</h2><p style="margin:0">Les comptes ne sont pas encore activés pour cette installation : suivez la partie « Activer les comptes » du fichier LISEZMOI. En attendant, tout est enregistré sur cet appareil.</p>';return}
+  if(!SB.c){b.innerHTML=`<h2>Compte</h2><p style="margin:0">${esc(SB.err||'Connexion au service de compte…')}</p>`;return}
+  const msg=`<p class="note" id="aMsg" role="status" style="margin:10px 0 0"></p>`;
+  if(SB.user){
+    b.innerHTML=`<h2>Mon compte</h2><p style="margin:0;color:var(--ink);overflow-wrap:anywhere">${esc(SB.user.email||'')}</p><p class="note" style="margin:2px 0 14px">${esc(SB.msg)}${dirty.size||tomb.size?' · '+(dirty.size+tomb.size)+' en attente':''}</p>
+    <details ${SB.needPw?'open':''}><summary style="cursor:pointer;color:var(--mute);font-size:15px">${SB.needPw?'Choisissez votre mot de passe':'Changer de mot de passe'}</summary>
+    <form id="fPw" class="fields" style="margin:12px 0 4px"><label>Nouveau mot de passe<input type="password" id="nPw" autocomplete="new-password" minlength="8" required></label><button class="btn sm main" style="align-self:end">Enregistrer</button></form></details>
+    <div class="row2"><button class="btn sm" id="aSync">Synchroniser</button><button class="btn sm" id="aOut">Se déconnecter</button></div>${msg}`;
+    $('aSync').addEventListener('click',sync);$('aOut').addEventListener('click',logout);
+    $('fPw').addEventListener('submit',async e=>{e.preventDefault();const v=$('nPw').value;if(v.length<8)return note('8 caractères minimum.');const {error}=await SB.c.auth.updateUser({password:v});if(error)return note(tr(error));SB.needPw=false;renderAcct();toast('Mot de passe enregistré')});
+    return;
+  }
+  const up=SB.tab==='up';
+  b.innerHTML=`<h2>Compte</h2><p>Sauvegardez votre progression en ligne et retrouvez-la sur tous vos appareils. Vos séances de cet appareil seront ajoutées au compte.</p>
+  <div class="seg" style="margin-bottom:14px"><button data-t="in" aria-pressed="${!up}">Se connecter</button><button data-t="up" aria-pressed="${up}">Créer un compte</button></div>
+  <form id="fAuth" class="fields" style="grid-template-columns:minmax(0,1fr);margin-bottom:8px"><label>E-mail<input type="email" id="aMail" autocomplete="email" required></label><label>Mot de passe${up?' (8 caractères minimum)':''}<input type="password" id="aPw" autocomplete="${up?'new-password':'current-password'}" minlength="${up?8:1}" required></label><button class="btn main" id="aGo">${up?'Créer mon compte':'Se connecter'}</button></form>
+  ${up?'':'<button class="link" id="aForgot">Mot de passe oublié</button>'}${msg}`;
+  b.querySelectorAll('[data-t]').forEach(x=>x.addEventListener('click',()=>{SB.tab=x.dataset.t;renderAcct()}));
+  const redirect=location.origin+location.pathname;
+  $('fAuth').addEventListener('submit',async e=>{
+    e.preventDefault();const email=$('aMail').value.trim(),pw=$('aPw').value,go=$('aGo');go.disabled=true;note(up?'Création du compte…':'Connexion…');
+    try{
+      if(up){const {data,error}=await SB.c.auth.signUp({email,password:pw,options:{emailRedirectTo:redirect}});if(error)throw error;
+        if(!data.session){SB.tab='in';renderAcct();note('Compte créé. Ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous ici.')}}
+      else{const {error}=await SB.c.auth.signInWithPassword({email,password:pw});if(error)throw error;toast('Connecté')}
+    }catch(err){note(tr(err));go.disabled=false}
+  });
+  const f=$('aForgot');if(f)f.addEventListener('click',async()=>{const email=$('aMail').value.trim();if(!email)return note('Saisissez d\'abord votre e-mail.');const {error}=await SB.c.auth.resetPasswordForEmail(email,{redirectTo:redirect});note(error?tr(error):'E-mail envoyé : ouvrez le lien pour choisir un nouveau mot de passe.')});
+}
+function note(t){const e=$('aMsg');if(e)e.textContent=t}
+window.addEventListener('online',queueSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!R)queueSync()});
+
+/* -------- navigation -------- */
+const VIEWS=['seance','programme','progres','reglages'];
+function route(){
+  let v=location.hash.slice(1);if(/access_token|error_description/.test(v))return;if(!VIEWS.includes(v))v='seance';
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav.bar a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='programme')renderProg();if(v==='progres')renderStats();if(v==='reglages')renderSet();
+  window.scrollTo(0,0);
+}
+function renderAll(){panel();renderAcct();const v=location.hash.slice(1);if(v==='programme')renderProg();if(v==='progres')renderStats();if(v==='reglages')renderSet()}
+window.addEventListener('hashchange',route);
+
+/* -------- boutons de séance -------- */
+$('bMain').addEventListener('click',()=>{
+  beep(1,.01,.0001);
+  if(!R)return start();
+  const s=R.st[R.i];
+  if(R.paused){R.paused=false;R.t0=performance.now()-R.off*1000;R.off=0;render();return}
+  if(s.t==='hold'){next();return}
+  R.off=el();R.paused=true;render();say('Pause');
+});
+$('bContr').addEventListener('click',()=>{if(!R)return;R.cur.push(el());buzz(40);render()});
+$('bStop').addEventListener('click',()=>{if(!R)return;const s=R.st[R.i];if(s.t==='hold')endHold(el());finish(false)});
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{if(R)return;S.mode=b.dataset.m;if(P&&P.m!==S.mode)P=null;saveS();panel()}));
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||!$('sheet').hidden||$('v-seance').hidden)return;if(e.code==='Space'){e.preventDefault();if(R&&R.st[R.i].t==='hold'&&!R.paused)$('bContr').click();else $('bMain').click()}else if(e.key==='Enter'&&R&&R.st[R.i].t==='hold'){$('bMain').click()}});
+document.addEventListener('visibilitychange',()=>{if(R&&!document.hidden)lock(true)});
+
+/* décor de l'anneau */
+let bs='',sd=7;for(let i=0;i<9;i++){sd=sd*16807%2147483647;bs+=`<circle class="bub" cx="${110+sd%120}" cy="${260-sd%30}" r="${3+sd%6}" fill="none" stroke="#ffc46b" stroke-width="1.5" style="animation-delay:${(i*.7).toFixed(1)}s"/>`}
+$('bubs').innerHTML=bs;
+let tk='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?4:9;tk+=`<line x1="${(170+158*Math.sin(a)).toFixed(1)}" y1="${(170-158*Math.cos(a)).toFixed(1)}" x2="${(170+(158-l)*Math.sin(a)).toFixed(1)}" y2="${(170-(158-l)*Math.cos(a)).toFixed(1)}" stroke="#2a6b80" stroke-width="${i%5?1:2}"/>`}
+$('ticks').innerHTML=tk;
+
+panel();route();initCloud();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
