@@ -137,6 +137,13 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--lag)}
 .tg input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
 .tg input:checked{background:var(--lag)}
 .tg input:checked::after{transform:translateX(22px)}
+.vxl{list-style:none;margin:10px 0 0;padding:0}
+.vx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.vx strong{font-weight:600;display:block}
+.vx small{display:block;color:var(--mute);font-size:13px}
+.vx small.ok{color:var(--lag)}
+.vx.on{background:color-mix(in srgb,var(--cor) 10%,transparent);border-radius:10px;padding-inline:8px}
+.vb{display:flex;gap:6px;align-items:center}
 .row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 nav.bar div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px}
@@ -233,7 +240,7 @@ const r5=s=>Math.max(5,Math.round(s/5)*5);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const DEF={mode:'static',pb:150,pbE:50,prep:120,lungs:'full',co2pct:50,co2n:8,o2pct:80,o2n:8,pat:'coh',bmin:5,custom:[[120,60],[105,60],[90,60],[75,60]],voice:true,sound:true,vib:true,wake:true,ann:'min',cue:true,up:false,days:3,prog:null};
+const DEF={mode:'static',pb:150,pbE:50,prep:120,lungs:'full',co2pct:50,co2n:8,o2pct:80,o2n:8,pat:'coh',bmin:5,custom:[[120,60],[105,60],[90,60],[75,60]],voice:true,sound:true,vib:true,wake:true,ann:'min',cue:true,vmode:'tts',up:false,days:3,prog:null};
 const S=Object.assign({},DEF,load('apnee.set',{}));
 let H=load('apnee.hist',[]);if(!Array.isArray(H))H=[];
 const saveS=()=>{S._t=Date.now();save('apnee.set',S);queueSync()},saveH=()=>save('apnee.hist',H);
@@ -289,10 +296,64 @@ function steps(m,o={}){
 /* -------- son, voix, vibration, écran -------- */
 let ac=null,wl=null;
 function beep(f=660,len=.12,v=.18){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch(e){}}
-function say(t){if(!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
 function buzz(p){if(!S.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 async function lock(on){try{if(on&&S.wake&&navigator.wakeLock&&!document.hidden)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
 const spoken=t=>{const m=Math.floor(t/60),s=Math.round(t%60);return(m?m+(m>1?' minutes':' minute'):'')+(s?(m?' ':'')+s+(m?'':' secondes'):'')};
+function say(t){if(!S.voice)return;if(S.vmode==='mine'&&CLIPS.has(t)){playClip(t);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+
+/* -------- ma voix : annonces enregistrées au micro, gardées sur l'appareil -------- */
+const VX=[['Apnée','Début de chaque apnée'],['Respirez','Fin de l\'apnée, début du repos'],['Respirez. Récupération','Fin de l\'apnée statique'],['10 secondes','10 s avant une apnée'],['Dernière inspiration','5 s avant une apnée'],['Encore 30 secondes','30 s avant la fin d\'une apnée'],['Inspirez','Respiration guidée'],['Retenez','Respiration guidée'],['Expirez','Respiration guidée'],['Poumons vides','Respiration guidée'],['Pause','Mise en pause'],['Séance terminée. Bravo.','Fin de séance'],['Séance arrêtée.','Séance interrompue']];
+const VT=[];for(let t=30;t<=360;t+=30)VT.push(spoken(t));
+const VALL=[...VX.map(x=>x[0]),...VT];
+const CLIPS=new Map(),BUF=new Map();let SRC=null,REC=null;
+const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('apnee-voix',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('clips',m),q=f(t.objectStore('clips'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())}})();
+async function loadClips(){try{for(const k of await idb.keys()){const t=String(k).slice(2);if(VALL.includes(t)){const b=await idb.get(k);if(b)CLIPS.set(t,b)}}}catch(e){}}
+function ensureAC(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+async function decode(t){if(BUF.has(t))return BUF.get(t);const b=CLIPS.get(t);if(!b)return null;const buf=await ensureAC().decodeAudioData(await b.arrayBuffer());BUF.set(t,buf);return buf}
+function prepVoices(){if(S.vmode!=='mine')return;try{ensureAC();CLIPS.forEach((_,t)=>decode(t).catch(()=>{}))}catch(e){}}
+async function playClip(t){
+  try{const buf=await decode(t);if(!buf)return;try{speechSynthesis.cancel()}catch(e){}
+    if(SRC)try{SRC.stop()}catch(e){}
+    const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.4;s.buffer=buf;s.connect(g).connect(ac.destination);s.start();SRC=s}
+  catch(e){try{const a=new Audio(URL.createObjectURL(CLIPS.get(t)));a.play().catch(()=>{})}catch(_){}}
+}
+async function record(t){
+  if(REC){if(REC.mr.state!=='inactive')REC.mr.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder)return toast('Enregistrement impossible sur ce navigateur');
+  try{
+    ensureAC();
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
+    const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),ch=[];
+    REC={mr,t};
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    mr.onstop=async()=>{
+      stream.getTracks().forEach(x=>x.stop());clearTimeout(REC&&REC.to);REC=null;
+      const blob=new Blob(ch,{type:mr.mimeType||mime||'audio/webm'});
+      if(blob.size<1500){toast('Enregistrement trop court');return renderVox()}
+      try{await idb.put('v:'+t,blob)}catch(e){toast('Impossible de garder l\'enregistrement')}
+      CLIPS.set(t,blob);BUF.delete(t);renderVox();playClip(t);
+    };
+    mr.start();REC.to=setTimeout(()=>{if(mr.state!=='inactive')mr.stop()},6000);renderVox();buzz(30);
+  }catch(e){REC=null;toast('Micro refusé : autorisez-le dans les réglages du navigateur');renderVox()}
+}
+function renderVox(){
+  const b=$('vox');if(!b)return;
+  const n=VALL.filter(t=>CLIPS.has(t)).length;
+  const row=(t,d)=>{const i=VALL.indexOf(t),has=CLIPS.has(t),on=REC&&REC.t===t;return`<li class="vx${on?' on':''}"><span><strong>« ${esc(t)} »</strong>${d?`<small>${esc(d)}</small>`:''}<small class="${has?'ok':''}">${on?'Parlez… touchez Stop pour finir':has?'Votre voix':'Voix du téléphone'}</small></span><span class="vb"><button class="btn sm${on?' warn':''}" data-rec="${i}" aria-label="${on?'Arrêter':'Enregistrer'} ${esc(t)}">${on?'Stop':has?'Refaire':'Enregistrer'}</button>${has&&!on?`<button class="x" data-play="${i}" aria-label="Écouter ${esc(t)}">▶</button><button class="x" data-rm="${i}" aria-label="Supprimer ${esc(t)}">×</button>`:''}</span></li>`};
+  b.innerHTML=`<h2>Ma voix</h2><p>Enregistrez les annonces avec votre propre voix. Celles que vous n'enregistrez pas restent dites par la voix du téléphone. ${n} annonce${n>1?'s':''} enregistrée${n>1?'s':''}.</p>
+  <div class="seg" style="margin-bottom:6px"><button data-vm="tts" aria-pressed="${S.vmode!=='mine'}">Voix du téléphone</button><button data-vm="mine" aria-pressed="${S.vmode==='mine'}">Ma voix</button></div>
+  <ul class="vxl">${VX.map(([t,d])=>row(t,d)).join('')}</ul>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mute);font-size:15px">Temps écoulé en apnée statique (${VT.filter(t=>CLIPS.has(t)).length}/${VT.length})</summary><ul class="vxl">${VT.map(t=>row(t,'')).join('')}</ul></details>
+  <p class="note">Parlez près du micro, dans un endroit calme. 6 secondes maximum par annonce. Les enregistrements restent sur cet appareil.</p>`;
+  b.querySelectorAll('[data-vm]').forEach(x=>x.addEventListener('click',()=>{S.vmode=x.dataset.vm;saveS();renderVox();if(S.vmode==='mine'&&!n)toast('Enregistrez vos annonces ci-dessous')}));
+  b.querySelectorAll('[data-rec]').forEach(x=>x.addEventListener('click',()=>record(VALL[+x.dataset.rec])));
+  b.querySelectorAll('[data-play]').forEach(x=>x.addEventListener('click',()=>playClip(VALL[+x.dataset.play])));
+  b.querySelectorAll('[data-rm]').forEach(x=>x.addEventListener('click',async()=>{const t=VALL[+x.dataset.rm];if(!x.dataset.ok){x.dataset.ok=1;x.textContent='?';x.setAttribute('aria-label','Confirmer la suppression');return}try{await idb.del('v:'+t)}catch(e){}CLIPS.delete(t);BUF.delete(t);renderVox()}));
+}
+
 
 /* -------- moteur -------- */
 let R=null;
@@ -300,7 +361,7 @@ const C=2*Math.PI*146;
 function start(){
   const o=P||{};
   R={mode:S.mode,o,st:steps(S.mode,o),i:0,t0:0,off:0,paused:false,last:-1,holds:[],contr:[],ncs:[],cur:[],lungs:S.lungs,pb:pbOf(S.mode)};
-  lock(true);enter(0);requestAnimationFrame(loop);ui();
+  prepVoices();lock(true);enter(0);requestAnimationFrame(loop);ui();
 }
 function enter(ov){
   const s=R.st[R.i],quiet=ov>2;
@@ -578,12 +639,13 @@ function renderSet(){
   <div class="panel"><h2>Sons et voix</h2>${tg('voice','Annonces vocales','« Apnée », « Respirez », temps écoulé')}${tg('sound','Bips','3 dernières secondes de chaque phase')}${tg('vib','Vibrations','Changement de phase, contractions')}
    <label class="tg" style="grid-template-columns:minmax(0,1fr)"><span>Annonce du temps</span><div class="seg" id="ann"><button data-a="off" aria-pressed="${S.ann==='off'}">Aucune</button><button data-a="min" aria-pressed="${S.ann==='min'}">Chaque minute</button><button data-a="30" aria-pressed="${S.ann==='30'}">Toutes les 30 s</button></div></label>
    ${tg('cue','« Dernière inspiration »','Annoncée 5 s avant chaque apnée des tables')}</div>
+  <div class="panel" id="vox"></div>
   <div class="panel"><h2>Séance</h2>${tg('wake','Garder l\'écran allumé','Pendant les séances')}${tg('up','Apnées des tables en temps écoulé','Sinon le temps restant s\'affiche')}
    <div class="fields" style="margin-top:12px"><label>Record poumons pleins<input id="sPb" inputmode="numeric" value="${fmt(S.pb)}"></label><label>Record poumons vides<input id="sPbE" inputmode="numeric" value="${fmt(S.pbE)}"></label></div></div>
   <div class="panel"><h2>Installer l'application</h2>${standalone()?'<p>L\'application est installée. Elle fonctionne aussi hors connexion.</p>':deferred?'<p>Ajoutez-la à votre écran d\'accueil : plein écran, accès direct, fonctionne hors connexion.</p><button class="btn main" id="inst">Installer</button>':ios?'<p>Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l\'écran d\'accueil ».</p>':'<p>Dans le menu du navigateur, choisissez « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p>'}</div>
   <div class="panel"><h2>Bien s'entraîner</h2><p style="margin:0">Une table par jour au maximum, idéalement à jeun ou 2 h après un repas. Pas d'apnée maximale juste après une table. Le mode poumons vides est plus exigeant : restez loin de vos limites. Arrêtez immédiatement en cas de vertige, de picotements ou de vision trouble. Dans l'eau, jamais seul, même pour une apnée courte.</p>
    <div class="row2" style="margin-top:16px"><button class="btn sm warn" id="wipe">Tout effacer</button></div></div>`;
-  renderAcct();
+  renderAcct();renderVox();
   document.querySelectorAll('#setBody [data-k]').forEach(e=>e.addEventListener('change',()=>{S[e.dataset.k]=e.checked;saveS();if(e.dataset.k==='voice'&&e.checked)say('Annonces activées')}));
   document.querySelectorAll('#ann button').forEach(b=>b.addEventListener('click',()=>{S.ann=b.dataset.a;saveS();renderSet()}));
   [['sPb','pb',20,900],['sPbE','pbE',10,600]].forEach(([id,k,a,z])=>{const e=$(id);e.addEventListener('change',()=>{const v=parse(e.value);if(v&&v>=a&&v<=z){S[k]=v;saveS();toast('Record enregistré');panel()}else{e.value=fmt(S[k]);toast('Format attendu : 2:30')}})});
@@ -749,7 +811,7 @@ $('bubs').innerHTML=bs;
 let tk='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?4:9;tk+=`<line x1="${(170+158*Math.sin(a)).toFixed(1)}" y1="${(170-158*Math.cos(a)).toFixed(1)}" x2="${(170+(158-l)*Math.sin(a)).toFixed(1)}" y2="${(170-(158-l)*Math.cos(a)).toFixed(1)}" stroke="#2a6b80" stroke-width="${i%5?1:2}"/>`}
 $('ticks').innerHTML=tk;
 
-panel();route();initCloud();
+panel();route();initCloud();loadClips().then(()=>{if(location.hash==='#reglages')renderVox()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
