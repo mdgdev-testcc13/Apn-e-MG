@@ -1,5 +1,5 @@
 // Cache hors ligne de l'application. Changer VERSION à chaque mise à jour.
-const VERSION = 'apnee-v4';
+const VERSION = 'apnee-v5';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

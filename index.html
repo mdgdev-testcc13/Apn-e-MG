@@ -595,11 +595,10 @@ function renderStats(){
   const tot=H.reduce((a,x)=>a+(x.holds||[]).reduce((p,q)=>p+q,0),0),m30=H.filter(x=>Date.now()-x.d<30*864e5).length;
   const days=new Set(H.map(x=>dk(x.d)));let streak=0;for(let d=new Date();;d.setDate(d.getDate()-1)){if(days.has(d.toDateString()))streak++;else if(streak||d.toDateString()!==new Date().toDateString())break}
   b.innerHTML=acctLine()+`<div class="stats"><div class="stat"><b>${fmt(S.pb)}</b><span>Record poumons pleins</span></div><div class="stat"><b>${fmt(S.pbE)}</b><span>Record poumons vides</span></div><div class="stat"><b>${m30}</b><span>Séances sur 30 jours</span></div><div class="stat"><b>${streak} j</b><span>Série en cours</span></div><div class="stat"><b>${Math.floor(tot/3600)?Math.floor(tot/3600)+' h '+Math.floor(tot%3600/60):Math.floor(tot/60)+' min'}</b><span>Temps total en apnée</span></div></div>
-  <div class="cols"><div class="panel"><h2>Apnée statique</h2><p>${st.length>1?'Chaque point est une apnée poumons pleins enregistrée.':'Exemple de courbe : la vôtre apparaîtra après deux apnées statiques enregistrées.'}</p><div class="fig" id="chart"></div></div>
+  <div class="cols"><div class="panel"><h2>Apnée statique</h2><p>${st.length?'Chaque point est une apnée poumons pleins enregistrée'+(st.length<2?'. La courbe se trace dès la deuxième.':'.'):'Faites une apnée statique poumons pleins : votre première performance apparaîtra ici.'}</p>${st.length?'<div class="fig" id="chart"></div>':''}</div>
   <div><h2>Historique</h2>${H.length?`<ul class="list">${H.slice(0,40).map(x=>`<li><div><strong>${NAMES[x.m]}${x.lungs==='empty'?', vides':''}${x.pct?' '+x.pct+' %':''}</strong><div class="d">${esc(df.format(new Date(x.d)))}${x.holds&&x.holds.length>1?' · '+x.holds.length+' apnées':''}${x.done===false?' · arrêtée':''}</div></div><div class="v">${x.m==='breath'?'':fmt(x.best)}</div>${x.note?`<div class="n">${esc(x.note)}</div>`:''}<div class="a">${x.feel?`<span class="dots" title="${FEEL[x.feel-1]}">${[1,2,3,4,5].map(i=>`<i class="${i<=x.feel?'on':''}"></i>`).join('')}</span> ${FEEL[x.feel-1]}`:''}${x.fc!=null?`<span>1re contraction ${fmt(x.fc)}</span>`:''}<button class="link del" data-id="${esc(x.id)}">Supprimer</button></div></li>`).join('')}</ul>`:'<p class="note">Aucune séance enregistrée. Lancez une apnée statique pour mesurer votre point de départ.</p>'}</div></div>`;
   b.querySelectorAll('[data-id]').forEach(x=>x.addEventListener('click',()=>{if(x.dataset.ok){H=H.filter(h=>h.id!==x.dataset.id);saveH();bury(x.dataset.id);renderStats()}else{x.dataset.ok=1;x.textContent='Confirmer la suppression'}}));
-  const pts=st.length>1?st.slice(0,30).reverse().map(x=>({d:x.d,v:x.best})):[105,118,112,130,138,135,150,162].map((v,i)=>({d:Date.now()-(7-i)*4*864e5,v,ex:1}));
-  drawChart(pts);
+  if(st.length)drawChart(st.slice(0,30).reverse().map(x=>({d:x.d,v:x.best})));
 }
 let ro=null;
 function drawChart(pts){
@@ -607,7 +606,7 @@ function drawChart(pts){
   const draw=()=>{
     const W=box.clientWidth,Hh=box.clientHeight;if(!W)return;
     const L=44,Rm=50,T=16,B=28,mx=Math.ceil(Math.max(...pts.map(p=>p.v))*1.15/30)*30,step=mx>300?60:30;
-    const x=i=>L+(pts.length<2?0:i*(W-L-Rm)/(pts.length-1)),y=v=>T+(Hh-T-B)*(1-v/mx);
+    const x=i=>pts.length<2?(L+W-Rm)/2:L+i*(W-L-Rm)/(pts.length-1),y=v=>T+(Hh-T-B)*(1-v/mx);
     let g='';for(let v=0;v<=mx;v+=step)g+=`<line x1="${L}" x2="${W-Rm+10}" y1="${y(v)}" y2="${y(v)}" stroke="#164a60"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
     const line=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)).join(''),area=line+`L${x(pts.length-1)} ${y(0)}L${x(0)} ${y(0)}Z`;
     const best=Math.max(...pts.map(p=>p.v)),last=pts[pts.length-1],ex=pts[0].ex;
